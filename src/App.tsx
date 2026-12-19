@@ -156,8 +156,31 @@ const eyebrow = 'text-xs font-bold uppercase tracking-[.22em] text-rosewood'
 function Brand() {
   return <a href="#home" className="inline-flex min-h-11 shrink-0 items-center gap-2.5 font-display text-[24px] tracking-[-.055em] text-ink"><Icon name="flower" className="size-7 text-rosewood"/><span>Bloom <i>for You</i></span></a>
 }
+function useHideOnScroll() {
+  const [hidden, setHidden] = useState(false)
+  useEffect(() => {
+    let lastY = window.scrollY
+    let ticking = false
+    const update = () => {
+      const y = Math.max(0, window.scrollY)
+      const delta = y - lastY
+      if (y < 80) setHidden(false)
+      else if (delta > 6) setHidden(true)
+      else if (delta < -6) setHidden(false)
+      if (Math.abs(delta) > 6 || y < 80) lastY = y
+      ticking = false
+    }
+    const onScroll = () => {
+      if (!ticking) { ticking = true; requestAnimationFrame(update) }
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+  return [hidden, setHidden] as const
+}
 function Header({ route }: {route: string}) {
-  return <header className="border-b border-line/70 bg-paper">
+  const [hidden, setHidden] = useHideOnScroll()
+  return <header onFocusCapture={() => setHidden(false)} className={`sticky top-0 z-40 border-b border-line/70 bg-paper transition-transform duration-300 ${hidden ? '-translate-y-full' : 'translate-y-0'}`}>
     <div className="mx-auto flex min-h-[76px] max-w-[1280px] flex-wrap items-center justify-between gap-x-4 px-5 sm:px-10">
       <Brand/>
       {route !== 'gift' && <nav aria-label="Main navigation" className="order-last flex w-full items-center justify-center gap-8 sm:order-none sm:w-auto sm:gap-10">
@@ -305,7 +328,7 @@ function Studio({ gift, setGift, step, setStep }: {gift: Gift; setGift: (g: Gift
       <ol className="grid grid-cols-4 gap-1 sm:gap-2">{steps.map((name, i) => <li key={name}><button type="button" className={`flex min-h-[60px] w-full flex-col items-center justify-center gap-0.5 rounded-xl border text-sm sm:min-h-[51px] sm:flex-row sm:gap-2 ${step === i ? 'border-rosewood bg-[#f9e9ee] font-bold text-rosewood' : 'border-line bg-white text-muted hover:bg-[#fdf1f4]'}`} onClick={() => go(i)} aria-current={step === i ? 'step' : undefined}><span className="text-xs tracking-wider">0{i+1}</span>{name}</button></li>)}</ol>
     </nav>
     <div className="grid items-start gap-6 lg:grid-cols-[1.1fr_.9fr] lg:gap-9">
-      <aside className="relative isolate overflow-hidden rounded-[25px] border border-line bg-[#f8e9e8] px-4 py-4 sm:px-7 lg:sticky lg:top-5 lg:col-start-2 lg:row-start-1">
+      <aside className="relative isolate overflow-hidden rounded-[25px] border border-line bg-[#f8e9e8] px-4 py-4 sm:px-7 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1">
         <Sprig className="pointer-events-none absolute right-0 bottom-0 w-24 rotate-13 text-[#98a98b] sm:w-33"/>
         <Sprig className="pointer-events-none absolute bottom-0 left-0 w-20 -rotate-25 text-[#98a98b] sm:w-28"/>
         <p className={`${eyebrow} relative z-10 text-center`}><span className="inline-flex items-center gap-2 rounded-full bg-paper px-3 py-2"><Icon name={step === 3 ? 'heart' : 'spark'} className="size-3.5"/>{step === 3 ? 'Made with love' : 'Live preview'}</span></p>
